@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Examhub: удаление аккаунта</title>
+<link rel="icon" href="icon.png">
+<link rel="stylesheet" href="legal.css">
+</head>
+<body>
+<main>
+<header><img src="icon.png" alt="Examhub"><button class="lang" id="lang" type="button">Oʻzbekcha</button></header>
+<section data-lang="ru" lang="ru">
+<h1>Удалить аккаунт Examhub</h1>
+<p>Проще всего в приложении: «Я» → «Настройки» → «Удалить аккаунт». Если приложения уже нет, удалите аккаунт здесь.</p>
+<h2>Что исчезнет</h2>
+<p>Аккаунт, профили детей, ответы, план, грамоты, друзья, переписка, фото, отчёты и связь с Telegram. Вернуть их не получится.</p>
+<h2>Что останется</h2>
+<p>Записи о действиях сотрудников в служебном журнале и действия под случайным кодом в сервисе статистики. Отчёты, уже отправленные в Telegram, останутся в ваших чатах.</p>
+</section>
+<section data-lang="uz" lang="uz" hidden>
+<h1>Examhub hisobini oʻchirish</h1>
+<p>Eng osoni ilovada: «Men» → «Sozlamalar» → «Hisobni oʻchirish». Ilova oʻchirilgan boʻlsa, hisobni shu yerda oʻchiring.</p>
+<h2>Nimalar oʻchadi</h2>
+<p>Hisob, bolalar profillari, javoblar, reja, yorliqlar, doʻstlar, yozishmalar, rasmlar, hisobotlar va Telegram bilan bogʻlanish. Ularni qaytarib boʻlmaydi.</p>
+<h2>Nimalar qoladi</h2>
+<p>Xizmat jurnalidagi xodimlar harakatlari va statistika xizmatidagi tasodifiy kod ostidagi harakatlar. Telegramga yuborilgan hisobotlar chatlaringizda qoladi.</p>
+</section>
+<form id="form">
+<label for="who" data-t="who"></label>
+<input id="who" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+<label for="pass" data-t="pass"></label>
+<input id="pass" type="password" autocomplete="current-password" required>
+<label class="check"><input id="sure" type="checkbox" required><span data-t="sure"></span></label>
+<button class="danger" id="go" type="submit" data-t="go"></button>
+<p id="msg" role="alert"></p>
+</form>
+<div id="done" role="status" tabindex="-1" hidden><h2 data-t="done"></h2><p data-t="doneBody"></p></div>
+<p class="foot"><span data-t="forgot"></span> <a href="mailto:kateryna.kos@bomi.school">kateryna.kos@bomi.school</a>. <span data-t="answer"></span></p>
+<nav><a href="privacy" data-t="privacy"></a><a href="terms" data-t="terms"></a></nav>
+</main>
+<script src="legal.js"></script>
+<script>
+// Той самий публічний ключ, що й у застосунку: доступ до даних обмежує сервер.
+const API = 'https://qxxbejfybfeaihijqmri.supabase.co', KEY = 'sb_publishable_MqkCufsUolpHTdXtwSiJcw_PasA8jUa';
+const T = {
+  ru: {
+    who: 'Логин или телефон', pass: 'Пароль', sure: 'Я понимаю, что данные нельзя будет вернуть',
+    go: 'Удалить навсегда', wait: 'Удаляем…', done: 'Аккаунт удалён', doneBody: 'Приложение можно удалить с телефона.',
+    wrong: 'Логин или пароль не подходит.', staff: 'Это аккаунт сотрудника, его удаляет администратор.',
+    many: 'Слишком много попыток. Попробуйте через несколько минут.', fail: 'Не получилось. Проверьте интернет и попробуйте ещё раз.',
+    forgot: 'Не помните пароль? Напишите нам:', answer: 'Ответим в течение 30 дней.',
+    privacy: 'Конфиденциальность', terms: 'Условия',
+  },
+  uz: {
+    who: 'Login yoki telefon', pass: 'Parol', sure: 'Maʼlumotlarni qaytarib boʻlmasligini tushunaman',
+    go: 'Butunlay oʻchirish', wait: 'Oʻchirilmoqda…', done: 'Hisob oʻchirildi', doneBody: 'Ilovani telefondan oʻchirsangiz boʻladi.',
+    wrong: 'Login yoki parol mos kelmadi.', staff: 'Bu xodim hisobi, uni administrator oʻchiradi.',
+    many: 'Urinishlar juda koʻp. Bir necha daqiqadan keyin qayta urinib koʻring.', fail: 'Boʻlmadi. Internetni tekshirib, qayta urinib koʻring.',
+    forgot: 'Parolni unutdingizmi? Bizga yozing:', answer: '30 kun ichida javob beramiz.',
+    privacy: 'Maxfiylik', terms: 'Shartlar',
+  },
+};
+const $ = (id) => document.getElementById(id);
+let problem = '', busy = false;
+function paint() {
+  const t = T[document.documentElement.lang];
+  document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = t[e.dataset.t]; });
+  $('go').textContent = busy ? t.wait : t.go;
+  $('msg').textContent = problem ? t[problem] : '';
+}
+document.addEventListener('lang', paint);
+paint();
+
+async function post(path, body, token) {
+  const r = await fetch(API + path, {
+    method: 'POST',
+    headers: { apikey: KEY, 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+    body: JSON.stringify(body),
+  });
+  return { status: r.status, data: await r.json().catch(() => null) };
+}
+// Повертає назву помилки або '' — видалено.
+async function remove(who, password) {
+  const found = await post('/rest/v1/rpc/resolve_login', { p_identifier: who });
+  if (found.status === 429) return 'many';
+  if (found.status !== 200) return 'fail';
+  if (!found.data) return 'wrong';
+  const s = await post('/auth/v1/token?grant_type=password', { email: found.data, password });
+  if (s.status === 429) return 'many';
+  if (s.status === 400) return 'wrong';
+  if (s.status !== 200 || !s.data?.access_token) return 'fail';
+  const d = await post('/functions/v1/account-delete', { password }, s.data.access_token);
+  if (d.status === 200 && d.data?.ok) return '';
+  return d.status === 409 ? 'staff' : d.status === 403 ? 'wrong' : 'fail';
+}
+$('form').onsubmit = async (e) => {
+  e.preventDefault();
+  if (busy) return;
+  busy = true; problem = ''; $('go').disabled = true; paint();
+  try { problem = await remove($('who').value.trim(), $('pass').value); } catch { problem = 'fail'; }
+  busy = false; $('go').disabled = false; paint();
+  if (problem) return;
+  $('form').reset(); $('form').hidden = true; $('done').hidden = false; $('done').focus();
+};
+</script>
+</body>
+</html>
